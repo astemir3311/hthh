@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTTP Клиент-Сервер | Сбор информации</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+
+        .url-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .url-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .url-item:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .url-item.selected {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .url-radio {
+            width: 20px;
+            height: 20px;
+            accent-color: #667eea;
+        }
+
+        .url-text {
+            flex: 1;
+            font-size: 14px;
+            color: #555;
+            word-break: break-all;
+        }
+
+        .progress-container {
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .progress-container.active {
+            display: block;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .saved-content-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .saved-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .saved-item:hover {
+            border-color: #11998e;
+            background: #f0fff4;
+        }
+
+        .saved-item.selected {
+            border-color: #11998e;
+            background: #f0fff4;
+        }
+
+        .saved-info {
+            flex: 1;
+        }
+
+        .saved-title {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .saved-meta {
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .saved-size {
+            font-size: 12px;
+            color: #11998e;
+            font-weight: 600;
+        }
+
+        .content-viewer {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+            max-height: 500px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .content-viewer.active {
+            display: block;
+        }
+
+        .content-viewer iframe {
+            width: 100%;
+            height: 400px;
+            border: none;
+            border-radius: 4px;
+        }
+
+        .content-text {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-all;
+            color: #333;
+        }
+
+        .error-message {
+            padding: 12px 16px;
+            background: #fee;
+            border-left: 4px solid #eb3349;
+            border-radius: 8px;
+            color: #c33;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        .success-message {
+            padding: 12px 16px;
+            background: #efe;
+            border-left: 4px solid #11998e;
+            border-radius: 8px;
+            color: #1a7;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .success-message.active {
+            display: block;
+        }
+
+        .keywords-hint {
+            font-size: 13px;
+            color: #888;
+            margin-top: 8px;
+        }
+
+        .keywords-hint span {
+            display: inline-block;
+            padding: 4px 10px;
+            background: #667eea;
+            color: white;
+            border-radius: 12px;
+            margin: 2px;
+            font-size: 12px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #888;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .server-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+            z-index: 1000;
+        }
+
+        .server-status.online {
+            background: #11998e;
+        }
+
+        .server-status.offline {
+            background: #eb3349;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="server-status offline" id="serverStatus">Сервер: проверка...</div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🌐 HTTP Клиент-Сервер</h1>
+            <p>Сбор и сохранение информации из интернета</p>
+        </div>
+
+        <div class="content">
+            <!-- Статистика -->
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="statKeywords">0</div>
+                    <div class="stat-label">Ключевых слов</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statSaved">0</div>
+                    <div class="stat-label">Сохранено</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statStorage">0</div>
+                    <div class="stat-label">KB в хранилище</div>
+                </div>
+            </div>
+
+            <!-- Шаг 1: Ввод ключевого слова -->
+            <div class="section">
+                <div class="section-title">
+                    <span>🔍</span> Шаг 1: Введите ключевое слово
+                </div>
+                <div class="input-group">
+                    <input type="text" id="keywordInput" placeholder="Например: javascript, python, кот..." autocomplete="off">
+                    <button onclick="searchUrls()" id="searchBtn">Найти URL</button>
+                </div>
+                <div class="keywords-hint" id="keywordsHint">
+                    Доступные ключевые слова: <span>javascript</span><span>python</span><span>html</span><span>css</span><span>nodejs</span><span>рецепт</span><span>новости</span><span>погода</span><span>кот</span><span>собака</span>
+                </div>
+                <div class="error-message" id="searchError"></div>
+            </div>
+
+            <!-- Шаг 2: Выбор URL -->
+            <div class="section" id="urlsSection" style="display: none;">
+                <div class="section-title">
+                    <span>📋</span> Шаг 2: Выберите URL для скачивания
+                </div>
+                <div class="url-list" id="urlList"></div>
+                <div class="actions">
+                    <button onclick="downloadSelected()" id="downloadBtn" disabled>📥 Скачать выбранный</button>
+                    <button onclick="clearUrls()" class="btn-secondary">Очистить</button>
+                </div>
+            </div>
+
+            <!-- Прогресс скачивания -->
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%">0%</div>
+                </div>
+                <div class="progress-info">
+                    <span id="progressSize">Загружено: 0 KB</span>
+                    <span id="progressTotal">Всего: --</span>
+                </div>
+            </div>
+
+            <div class="success-message" id="downloadSuccess"></div>
+            <div class="error-message" id="downloadError"></div>
+
+            <!-- Шаг 3: Сохранённый контент -->
+            <div class="section">
+                <div class="section-title">
+                    <span>💾</span> Шаг 3: Сохранённый контент (LocalStorage)
+                </div>
+                <div class="saved-content-list" id="savedList">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>Пока нет сохранённого контента</p>
+                    </div>
+                </div>
+                <div class="actions">
+                    <button onclick="viewSelectedSaved()" id="viewSavedBtn" disabled>👁 Просмотреть</button>
+                    <button onclick="deleteSelectedSaved()" class="btn-danger" id="deleteSavedBtn" disabled>🗑 Удалить</button>
+                    <button onclick="clearAllSaved()" class="btn-danger">🗑 Очистить всё</button>
+                </div>
+            </div>
+
+            <!-- Просмотр контента -->
+            <div class="content-viewer" id="contentViewer">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 id="viewerTitle">Просмотр контента</h3>
+                    <button onclick="closeViewer()" class="btn-secondary">✕ Закрыть</button>
+                </div>
+                <div class="content-text" id="contentText"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== КОНФИГУРАЦИЯ =====
+        const API_BASE = window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1') 
+            ? 'http://localhost:3000' 
+            : window.location.origin;
+
+        // ===== СОСТОЯНИЕ =====
+        let currentUrls = [];
+        let selectedUrl = null;
+        let selectedSavedId = null;
+        let isDownloading = false;
+
+        // ===== ИНИЦИАЛИЗАЦИЯ =====
+        document.addEventListener('DOMContentLoaded', () => {
+            checkServerStatus();
+            updateSavedList();
+            updateStats();
+
+            // Проверяем статус сервера каждые 30 секунд
+            setInterval(checkServerStatus, 30000);
+
+            // Enter для поиска
+            document.getElementById('keywordInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') searchUrls();
+            });
+        });
+
+        // ===== ПРОВЕРКА СЕРВЕРА =====
+        async function checkServerStatus() {
+            const statusEl = document.getElementById('serverStatus');
+            try {
+                const response = await fetch(`${API_BASE}/api/health`, { 
+                    method: 'GET',
+                    signal: AbortSignal.timeout(5000)
+                });
+                if (response.ok) {
+                    statusEl.textContent = 'Сервер: онлайн';
+                    statusEl.className = 'server-status online';
+                } else {
+                    throw new Error('Server error');
+                }
+            } catch (error) {
+                statusEl.textContent = 'Сервер: офлайн';
+                statusEl.className = 'server-status offline';
+            }
+        }
+
+        // ===== ПОИСК URL =====
+        async function searchUrls() {
+            const keyword = document.getElementById('keywordInput').value.trim();
+            const errorEl = document.getElementById('searchError');
+            const btn = document.getElementById('searchBtn');
+
+            if (!keyword) {
+                showError(errorEl, 'Введите ключевое слово');
+                return;
+            }
+
+            hideError(errorEl);
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> Поиск...';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/urls`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ keyword })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.error || 'Неизвестная ошибка');
+                }
+
+                currentUrls = data.urls;
+                displayUrls(currentUrls);
+                document.getElementById('urlsSection').style.display = 'block';
+
+            } catch (error) {
+                showError(errorEl, error.message);
+                document.getElementById('urlsSection').style.display = 'none';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Найти URL';
+            }
+        }
+
+        function displayUrls(urls) {
+            const list = document.getElementById('urlList');
+            list.innerHTML = urls.map((url, index) => `
+                <div class="url-item" onclick="selectUrl(${index}, this)">
+                    <input type="radio" name="url" class="url-radio" value="${index}">
+                    <span class="url-text">${escapeHtml(url)}</span>
+                </div>
+            `).join('');
+
+            selectedUrl = null;
+            document.getElementById('downloadBtn').disabled = true;
+        }
+
+        function selectUrl(index, element) {
+            selectedUrl = currentUrls[index];
+
+            document.querySelectorAll('.url-item').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+            element.querySelector('input').checked = true;
+
+            document.getElementById('downloadBtn').disabled = false;
+        }
+
+        function clearUrls() {
+            document.getElementById('urlsSection').style.display = 'none';
+            document.getElementById('urlList').innerHTML = '';
+            currentUrls = [];
+            selectedUrl = null;
+            document.getElementById('downloadBtn').disabled = true;
+            hideError(document.getElementById('searchError'));
+        }
+
+        // ===== СКАЧИВАНИЕ =====
+        async function downloadSelected() {
+            if (!selectedUrl || isDownloading) return;
+
+            isDownloading = true;
+            const btn = document.getElementById('downloadBtn');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressFill = document.getElementById('progressFill');
+            const progressSize = document.getElementById('progressSize');
+            const progressTotal = document.getElementById('progressTotal');
+            const successEl = document.getElementById('downloadSuccess');
+            const errorEl = document.getElementById('downloadError');
+
+            hideError(errorEl);
+            hideSuccess(successEl);
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> Скачивание...';
+            progressContainer.classList.add('active');
+
+            try {
+                // Используем SSE для прогресса
+                const eventSource = new EventSource(
+                    `${API_BASE}/api/download-progress?url=${encodeURIComponent(selectedUrl)}`
+                );
+
+                let content = '';
+                let totalSize = 0;
+
+                eventSource.onmessage = (event) => {
+                    const data = JSON.parse(event.data);
+
+                    if (data.type === 'progress') {
+                        totalSize = data.totalSize;
+                        const downloaded = data.downloaded;
+                        const progress = data.progress;
+
+                        progressFill.style.width = progress >= 0 ? `${progress}%` : '100%';
+                        progressFill.textContent = progress >= 0 ? `${progress}%` : 'Загрузка...';
+                        progressSize.textContent = `Загружено: ${formatBytes(downloaded)}`;
+                        progressTotal.textContent = totalSize > 0 ? `Всего: ${formatBytes(totalSize)}` : 'Всего: неизвестно';
+
+                    } else if (data.type === 'complete') {
+                        content = data.content;
+                        totalSize = data.downloaded;
+
+                        progressFill.style.width = '100%';
+                        progressFill.textContent = '100%';
+                        progressSize.textContent = `Загружено: ${formatBytes(totalSize)}`;
+                        progressTotal.textContent = `Всего: ${formatBytes(totalSize)}`;
+
+                        eventSource.close();
+
+                        // Сохраняем в LocalStorage
+                        saveContent(selectedUrl, content, totalSize);
+
+                        showSuccess(successEl, `✅ Контент успешно скачан и сохранён! (${formatBytes(totalSize)})`);
+                        updateSavedList();
+                        updateStats();
+
+                        isDownloading = false;
+                        btn.disabled = false;
+                        btn.textContent = '📥 Скачать выбранный';
+
+                    } else if (data.type === 'error') {
+                        eventSource.close();
+                        throw new Error(data.error);
+                    }
+                };
+
+                eventSource.onerror = () => {
+                    eventSource.close();
+                    if (isDownloading) {
+                        isDownloading = false;
+                        btn.disabled = false;
+                        btn.textContent = '📥 Скачать выбранный';
+                        showError(errorEl, 'Ошибка соединения с сервером');
+                    }
+                };
+
+            } catch (error) {
+                isDownloading = false;
+                btn.disabled = false;
+                btn.textContent = '📥 Скачать выбранный';
+                showError(errorEl, 'Ошибка скачивания: ' + error.message);
+            }
+        }
+
+        // ===== LOCALSTORAGE =====
+        function saveContent(url, content, size) {
+            const saved = getSavedContent();
+            const id = 'saved_' + Date.now();
+            const title = extractTitle(content) || url;
+
+            const item = {
+                id,
+                url,
+                title,
+                content,
+                size,
+                date: new Date().toLocaleString('ru-RU'),
+                timestamp: Date.now()
+            };
+
+            saved.push(item);
+
+            // Проверяем лимит хранилища (примерно 5MB)
+            try {
+                localStorage.setItem('savedContent', JSON.stringify(saved));
+            } catch (e) {
+                // Если переполнение, удаляем самые старые
+                if (e.name === 'QuotaExceededError') {
+                    saved.shift(); // Удаляем самый старый
+                    localStorage.setItem('savedContent', JSON.stringify(saved));
+                }
+            }
+        }
+
+        function getSavedContent() {
+            try {
+                const data = localStorage.getItem('savedContent');
+                return data ? JSON.parse(data) : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function updateSavedList() {
+            const saved = getSavedContent();
+            const list = document.getElementById('savedList');
+
+            if (saved.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>Пока нет сохранённого контента</p>
+                    </div>
+                `;
+            } else {
+                list.innerHTML = saved.map((item, index) => `
+                    <div class="saved-item" onclick="selectSaved('${item.id}', this)">
+                        <div class="saved-info">
+                            <div class="saved-title">${escapeHtml(item.title)}</div>
+                            <div class="saved-meta">${escapeHtml(item.url)} • ${item.date}</div>
+                        </div>
+                        <div class="saved-size">${formatBytes(item.size)}</div>
+                    </div>
+                `).join('');
+            }
+
+            selectedSavedId = null;
+            document.getElementById('viewSavedBtn').disabled = true;
+            document.getElementById('deleteSavedBtn').disabled = true;
+        }
+
+        function selectSaved(id, element) {
+            selectedSavedId = id;
+
+            document.querySelectorAll('.saved-item').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+
+            document.getElementById('viewSavedBtn').disabled = false;
+            document.getElementById('deleteSavedBtn').disabled = false;
+        }
+
+        function viewSelectedSaved() {
+            if (!selectedSavedId) return;
+
+            const saved = getSavedContent();
+            const item = saved.find(s => s.id === selectedSavedId);
+
+            if (!item) return;
+
+            const viewer = document.getElementById('contentViewer');
+            const title = document.getElementById('viewerTitle');
+            const text = document.getElementById('contentText');
+
+            title.textContent = item.title;
+
+            // Очищаем контент для отображения
+            let displayContent = item.content;
+
+            // Если HTML, показываем исходный код
+            if (displayContent.includes('<!DOCTYPE') || displayContent.includes('<html')) {
+                displayContent = escapeHtml(displayContent);
+            }
+
+            // Ограничиваем длину
+            if (displayContent.length > 10000) {
+                displayContent = displayContent.substring(0, 10000) + '\n\n... [контент обрезан для отображения] ...';
+            }
+
+            text.textContent = displayContent;
+            viewer.classList.add('active');
+
+            // Скролл к просмотрщику
+            viewer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function closeViewer() {
+            document.getElementById('contentViewer').classList.remove('active');
+        }
+
+        function deleteSelectedSaved() {
+            if (!selectedSavedId) return;
+
+            let saved = getSavedContent();
+            saved = saved.filter(s => s.id !== selectedSavedId);
+            localStorage.setItem('savedContent', JSON.stringify(saved));
+
+            updateSavedList();
+            updateStats();
+            closeViewer();
+        }
+
+        function clearAllSaved() {
+            if (!confirm('Удалить ВСЕ сохранённые материалы?')) return;
+
+            localStorage.removeItem('savedContent');
+            updateSavedList();
+            updateStats();
+            closeViewer();
+        }
+
+        // ===== УТИЛИТЫ =====
+        function extractTitle(html) {
+            const match = html.match(/<title[^>]*>([^<]*)<\/title>/i);
+            return match ? match[1].trim() : null;
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showError(element, message) {
+            element.textContent = message;
+            element.classList.add('active');
+        }
+
+        function hideError(element) {
+            element.classList.remove('active');
+        }
+
+        function showSuccess(element, message) {
+            element.textContent = message;
+            element.classList.add('active');
+            setTimeout(() => hideSuccess(element), 5000);
+        }
+
+        function hideSuccess(element) {
+            element.classList.remove('active');
+        }
+
+        function updateStats() {
+            const saved = getSavedContent();
+            const totalSize = saved.reduce((sum, item) => sum + (item.size || 0), 0);
+
+            document.getElementById('statSaved').textContent = saved.length;
+            document.getElementById('statStorage').textContent = (totalSize / 1024).toFixed(1);
+        }
+
+        // Подсчёт ключевых слов
+        fetch(`${API_BASE}/api/keywords`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById('statKeywords').textContent = data.keywords.length;
+                }
+            })
+            .catch(() => {});
+    </script>
+</body>
+</html>
